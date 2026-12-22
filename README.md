@@ -39,6 +39,17 @@ tested on Linux with unit tests, software-in-the-loop (SIL) sessions and fault-i
 
 ![BCL charging demand](Demo_and_Results/04_CAN_BCL_Charging_Demand.png)
 
+**BCL Message Period — Measured vs. 50 ms Reference**
+
+![BCL message period](Demo_and_Results/12_BCL_Message_Period.png)
+
+The measured intervals between the first five BCL frames are
+48.988, 49.995, 50.007 and 49.996 ms, respectively.
+These representative measurements demonstrate approximately
+50 ms periodic transmission in the captured hardware session.
+
+*Based on four measured intervals, not a worst-case jitter analysis.*
+
 ### Fault injection — FI-04
 
 ![FI-04 hardware reproduction](Demo_and_Results/01_FI04_Hardware_Reproduction_PASS.png)

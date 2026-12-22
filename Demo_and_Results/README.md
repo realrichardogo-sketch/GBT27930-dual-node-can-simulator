@@ -88,6 +88,17 @@ The following intervals were calculated from the first five identifier timestamp
 
 Both message streams exhibit approximately 50 ms periodic transmission in this representative sample. This is not a full-capture jitter analysis or a worst-case scheduling guarantee.
 
+**BCL Message Period — Measured vs. 50 ms Reference**
+
+![BCL message period](12_BCL_Message_Period.png)
+
+The measured intervals between the first five BCL frames are
+48.988, 49.995, 50.007 and 49.996 ms, respectively.
+These representative measurements demonstrate approximately
+50 ms periodic transmission in the captured hardware session.
+
+*Based on four measured intervals, not a worst-case jitter analysis.*
+
 **Raw evidence:** [Logic 2 capture (.sal)](06_CAN_Communication.sal) · [Decoded analyzer data (.csv)](07_CAN_Decoded_Data.csv)
 
 ## 5. Fault Injection — FI-04
@@ -147,6 +158,8 @@ The executed suite includes protocol unit tests, simulated sessions, STM32 port 
 | [09_Hardware_Demonstration.mp4](09_Hardware_Demonstration.mp4) | Hardware demonstration video |
 | [10_Architecture.png](10_Architecture.png) | System architecture illustration |
 | [11_Demo.png](11_Demo.png) | Additional demonstration illustration |
+
+| [12_BCL_Message_Period.png](12_BCL_Message_Period.png) | Representative BCL timing plot |
 
 ## 8. Conclusion & Limitations
 
