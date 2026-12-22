@@ -6,10 +6,55 @@ and the other as the vehicle. Both run the same portable C99 protocol core, whic
 tested on Linux with unit tests, software-in-the-loop (SIL) sessions and fault-injection tests.
 
 > **Project status: STEP 07 closed as CONDITIONAL PASS (2026-11-24).** The software tests pass and both
-> ARMCC builds are clean. The hardware results below were reported by the owner, and several of the
-> original hardware acceptance checks are incomplete (see [Verification](#verification-results)).
+> ARMCC builds were reported clean. December 2026 hardware reproduction and host regression
+> evidence is now available. Several original acceptance checks remain incomplete
+> (see [Verification](#verification-results)).
 > This is a portfolio simulator. It is **not** a certified, standard-conformant or production
 > charging system, and it controls no power stage.
+
+## Hardware demonstration & validation
+
+> **December 2026 validation update:** Representative hardware CAN
+> communication, FI-04 shutdown-command timing and Linux regression
+> results are now documented with screenshots and raw evidence.
+
+![System architecture](Demo_and_Results/10_Architecture.png)
+
+### Hardware setup
+
+![Physical hardware setup](Demo_and_Results/00_Connection.png)
+
+### Validation highlights
+
+| Verification | Observed result |
+|---|---|
+| Classical CAN communication | 250 kbit/s, 29-bit extended identifiers |
+| Protocol handshake | CHM, BHM and CRM observed |
+| Charging communication | Bidirectional BCL / CCS, approximately 50 ms periods |
+| FI-04 hardware reproduction | **1 ms** software shutdown-command acceptance |
+| Linux host regression | **29 passed, 0 failed, 1 skipped** |
+| CTest execution time | 3.18 s |
+
+### CAN communication evidence
+
+![BCL charging demand](Demo_and_Results/04_CAN_BCL_Charging_Demand.png)
+
+### Fault injection — FI-04
+
+![FI-04 hardware reproduction](Demo_and_Results/01_FI04_Hardware_Reproduction_PASS.png)
+
+### Linux host / SIL regression
+
+![Linux regression results](Demo_and_Results/08_Linux_SIL_Test_Results.png)
+
+**[Full demonstration and validation report](Demo_and_Results/README.md)** |
+[Hardware demonstration video](Demo_and_Results/09_Hardware_Demonstration.mp4) |
+[Decoded CAN data](Demo_and_Results/07_CAN_Decoded_Data.csv) |
+[Raw CTest results](Demo_and_Results/09_CTest_Results.txt)
+
+The FI-04 result measures software command acceptance, not physical
+current shutdown. The SocketCAN `linux_sil_vcan` test remains skipped.
+These representative results do not constitute full protocol conformance.
 
 ## Engineering highlights
 
@@ -97,6 +142,7 @@ The frame-level TP sequence is in [`docs/hardware/TP_SESSION_FLOW.md`](docs/hard
 | [`host/`](host) | Linux CMake harness: unit tests, SIL, port tests against FDCAN/bxCAN fakes, SocketCAN nodes. The shared-core files here are **symlinks** into `source/`. |
 | [`scripts/`](scripts) | one-command host checks, GCC board compile, Keil reference check, ARMCC rebuild helper, stack call-graph tool |
 | [`docs/`](docs) | architecture, verification, open issues, provenance, hardware procedures, design records, selected evidence |
+| [`Demo_and_Results/`](Demo_and_Results) | hardware demonstration, CAN captures, FI-04 reproduction, regression logs and evidence checksums |
 
 The vendor `Drivers/` folders contain only the STM32 HAL, BSP and CMSIS parts that the projects use.
 Their license files are kept (see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
@@ -146,12 +192,23 @@ Bench procedures (start order, flashing, debugger Watch variables) are in [`docs
 | FI-04 communication loss during charging | **10/10 independent hardware trials passed**: vehicle held in reset, charger timed out (TO-14), output disabled, inhibit latched, exit step reached | owner-reported |
 | FI-04 shutdown-command confirmation time | **1 ms** maximum observed (limit 9 ms), measured with the 1 ms software tick, not a logic analyzer | owner-reported |
 
+### December 2026 validation update
+
+| Verification | Result | Evidence |
+|---|---|---|
+| Representative hardware CAN frames | CHM, BHM, CRM, BCL and CCS observed | [CAN evidence](Demo_and_Results/README.md#4-can-communication-verification) |
+| FI-04 hardware reproduction | One valid observed run, 1 ms | [Debugger screenshot](Demo_and_Results/01_FI04_Hardware_Reproduction_PASS.png) |
+| Linux host regression, commit `c0db265` | 29 passed, 0 failed, 1 skipped | [CTest log](Demo_and_Results/09_CTest_Results.txt) |
+
+The new hardware screenshot documents one reproduced FI-04 run.
+The original ten-run result remains historical and owner-reported.
+
 **Original lean acceptance checks** (wording unchanged, from [`docs/design/PROJECT_PLAN.md`](docs/design/PROJECT_PLAN.md)):
 
 | # | Check | Status |
 |---|---|---|
 | 1 | Full session on both boards with no error messages | **not verified** (no recorded session to END) |
-| 2 | Captured identifiers and bytes match the tables by hand check | **not verified on hardware** (verified in SIL) |
+| 2 | Captured identifiers and bytes match the tables by hand check | **partial** (representative hardware identifiers and payloads captured; exhaustive byte-level comparison not completed) |
 | 3 | BRM, BCP and BCS over TP on hardware | **partial** (BRM and BCP implied by the charger reaching charging; BCS not recorded) |
 | 4 | BCL and CCS timeouts produce their error message and a safe state in SIL | **met** |
 | 5 | Output command reaches 0 within 10 ms, in SIL and on a logic analyzer | **met in SIL**; on hardware 1 ms by software timing; **logic analyzer not used** (accepted substitution) |
@@ -162,10 +219,12 @@ records: [`docs/evidence/`](docs/evidence).
 
 ## Known limitations
 
-- No recorded full hardware session to END, no hardware identifier capture, and BCS over TP not
-  recorded on hardware (lean checks 1–3).
-- FI-04 hardware results are owner-reported. The individual trial records were not archived, and the
-  flashed images were never read back from Flash.
+- No recorded full hardware session to END. Representative hardware CAN identifiers and payloads
+  are now captured, but exhaustive message validation and BCS over TP remain incomplete
+  (lean checks 1–3).
+- The historical ten-run FI-04 result is owner-reported; individual trial records were not archived.
+  One December 2026 reproduction is documented with a debugger screenshot.
+  Independent Flash readback verification remains unavailable.
 - **CAN bus-off** is not handled within 10 ms. The output is disabled only by the protocol timeout,
   about 1 s later. Bus-off handling was moved to a stretch goal in the lean plan.
 - The hardware-tested F103 build used a Windows copy of `Project1_F103.uvprojx` that differs slightly
