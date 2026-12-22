@@ -38,6 +38,10 @@ decay; there is no power stage.
 
 **Total:** 29 passed, 0 failed, 1 not run, out of 30. The build produced 0 warnings.
 
+**December 2026 re-run:** a fresh out-of-tree Debug build at commit `c0db265` gave the same result:
+30 registered, 29 passed, 0 failed, 1 skipped (`linux_sil_vcan`)
+([log](../Demo_and_Results/09_CTest_Results.txt)).
+
 **SIL scenarios covered** (`host/tests/sil/test_sil_session.c`):
 - normal session with vehicle stop (both processing orders)
 - charger stop
@@ -101,14 +105,18 @@ design: an 88 B structure inside the integration object, plus the 88 B G474 Watc
 
 ### 4.1 Dual-node CAN and TP
 
-| Behaviour | Evidence | Label |
-|---|---|---|
-| G474 → F103 B frames | Before C2.4, F103 B received CEM `0x081FF456` (start-order diagnosis) | OR |
-| F103 B → G474 frames, handshake, BRM and BCP over TP | The G474 reached charging step 10 in every FI-04 trial. Steps 4 and 5 wait for BRM and BCP over TP, so both must have completed. | OR (implied) |
-| BCS over TP; direct TP counters and BRM snapshot (criteria A5–A9) | not recorded | NV |
-| Full normal session to END on both boards (A1–A4) | not recorded | NV |
-| CAN error counters, overflow counters (A10) | not recorded for the FI-04 trials. FI-04 `invalid_count = 0` shows no RX overflow or RX-limit pass before the event. | NV / partial OR |
-| Identifier capture (hand check) | no capture | NV |
+**Update 2026-12-22:** a logic-analyzer capture of a full session is now archived in
+[`Demo_and_Results/`](../Demo_and_Results/README.md). It supersedes the "implied" and "not recorded"
+entries below for bus traffic; see §4.5. The November entries are kept as written at closeout.
+
+| Behaviour | Evidence (November 2026 closeout) | Label | December 2026 update |
+|---|---|---|---|
+| G474 → F103 B frames | Before C2.4, F103 B received CEM `0x081FF456` (start-order diagnosis) | OR | Captured (§4.5), IV |
+| F103 B → G474 frames, handshake, BRM and BCP over TP | The G474 reached charging step 10 in every FI-04 trial. Steps 4 and 5 wait for BRM and BCP over TP, so both must have completed. | OR (implied) | Captured: BRM × 1, BCP × 1 complete (§4.5), IV |
+| BCS over TP; direct TP counters and BRM snapshot (criteria A5–A9) | not recorded | NV | BCS × 9 captured and complete (§4.5), IV. Debugger TP counters and BRM snapshot still not recorded (NV). |
+| Full normal session to END on both boards (A1–A4) | not recorded | NV | Termination-message exchange BST → CST → BSD → CSD captured (IV). Internal END state (step 41) on both boards still not recorded (NV). |
+| CAN error counters, overflow counters (A10) | not recorded for the FI-04 trials. FI-04 `invalid_count = 0` shows no RX overflow or RX-limit pass before the event. | NV / partial OR | unchanged |
+| Identifier capture (hand check) | no capture | NV | 171 frames captured and decoded (§4.5), IV. Exhaustive payload check against the standard not done. |
 
 ### 4.2 FI-04: communication loss during charging (10/10 PASS, OR)
 
@@ -150,7 +158,7 @@ Inspected trial:
 | CCS timeout → BEM, safe state | IV | NV |
 | Out-of-range current, minimum voltage → stop | IV | NV |
 | Output command accepted before any further frame (TX gate) | IV (tests, trace) | OR (sequence consistent) |
-| Shutdown command timing | IV (1 ms in SIL) | OR (1 ms, software tick) |
+| Shutdown command timing | IV (1 ms in SIL) | OR (1 ms, software tick); one December 2026 run documented (§4.6) |
 | Logic-analyzer timing | — | NV (replaced by software timing; accepted deviation) |
 | Physical current decay | — | out of scope |
 
@@ -181,13 +189,47 @@ Both boards have `Stack_Size` 0x400 (1024 B). The estimates are static, from the
 - Worst case: 392 + 12 + 104 + 40 + (32 + 180) + (32 + 8) ≈ **800 B of 1024 B** (about 224 B margin).
 - For the ARMCC build, this replaces earlier GCC -O0 figures (856–1072 B). The margin is smaller than on the F103. There is no paint helper for the G474.
 
+### 4.5 Hardware CAN capture (December 2026, IV)
+
+**Source:** [`Demo_and_Results/07_CAN_Decoded_Data.csv`](../Demo_and_Results/07_CAN_Decoded_Data.csv), the
+Logic 2 CAN analyzer export of the G474 RXD/TXD logic signals (24 MS/s, 250 kbit/s). The analysis on
+2026-12-23 rebuilt each frame from the decoded fields; the file was not modified.
+
+| Result | Value |
+|---|---|
+| Complete frames / ACK observations | 171 / 171; all 29-bit; DLC equals the number of decoded data bytes in every frame |
+| Message sequence | CHM, BHM, CRM, BRM (TP), CRM 0xAA, BCP (TP), CML, BRO, CRO, BCL (41), BCS (TP, 9), CCS (41), BSM (8), BST, CST, BSD, CSD (8) |
+| TP transfers | BRM 1 (49 B, 7 DT), BCP 1 (13 B, 2 DT), BCS 9 (9 B, 2 DT each). Every transfer has RTS, one CTS, DT 1…n without gaps or duplicates, EOM_ACK with matching size, packet count and PGN, `0xFF` padding, correct addresses. No TP abort. |
+| Byte comparison | All 33 TP.CM frames and the DT frames of the first BRM, BCP and BCS transfer equal the reference in [hardware/TP_SESSION_FLOW.md](hardware/TP_SESSION_FLOW.md) §3 |
+| BCL / CCS periods (40 intervals each, none excluded) | average 49.978 / 49.978 ms; minimum 48.988 / 48.575 ms; maximum 50.032 / 50.431 ms; maximum deviation from 50 ms 1.012 / 1.425 ms |
+
+**Boundaries:**
+- The capture shows the bus traffic of a complete session, including the normal termination-message
+  exchange. It does not show the internal step codes of either MCU.
+- The payload comparison is against the implementation's reference frames, not an exhaustive check
+  against the standard.
+- The timing figures describe one captured session, not a worst-case bound.
+
+### 4.6 FI-04 hardware reproduction (December 2026)
+
+One valid run, documented with a debugger screenshot
+([`Demo_and_Results/01_FI04_Hardware_Reproduction_PASS.png`](../Demo_and_Results/01_FI04_Hardware_Reproduction_PASS.png)):
+T0 3312 ms, T1 3313 ms, elapsed **1 ms** (limit 9 ms, 1 ms tick), PASS 1 / FAIL 0 / INVALID 0.
+This reproduces the FI-04 behaviour of §4.2 on the same firmware. It does not replace the archive
+missing for the ten historical trials. The result is software command acceptance, not physical
+current decay.
+
 ## 5. Original lean acceptance checks (unchanged wording, from [design/PROJECT_PLAN.md](design/PROJECT_PLAN.md))
+
+**Updated 2026-12-23** with the December 2026 evidence (§4.5, §4.6). The November closeout statuses
+were: check 1 NOT VERIFIED, check 2 NOT VERIFIED on hardware, check 3 PARTIAL (BRM and BCP implied,
+BCS NV). The overall status remains **CONDITIONAL PASS**.
 
 | # | Check | Status |
 |---|---|---|
-| 1 | A full session completes on both boards with no error messages. | **NOT VERIFIED** (hardware reached step 10, OR; no END recorded) |
-| 2 | Captured identifiers and bytes match the tables by hand check, for example CHM = 0x1826F456. | **NOT VERIFIED on hardware** (IV in SIL) |
-| 3 | BRM, BCP and BCS transfer over the transport protocol on hardware. | **PARTIAL** (BRM and BCP implied, OR; BCS NV) |
+| 1 | A full session completes on both boards with no error messages. | **PARTIAL.** The captured sequence includes handshake, charging and the normal termination-message exchange (IV, §4.5). Internal END-state confirmation on both MCUs remains unrecorded (NV). |
+| 2 | Captured identifiers and bytes match the tables by hand check, for example CHM = 0x1826F456. | **PARTIAL.** Identifiers and payloads captured and decoded; CHM = `0x1826F456`; TP frames equal the reference bytes (IV, §4.5). Exhaustive byte-level validation against the complete specification is not done. |
+| 3 | BRM, BCP and BCS transfer over the transport protocol on hardware. | **PASS for the observed transfers.** 11 completed transfers (BRM 1, BCP 1, BCS 9), verified frame by frame from the capture (IV, §4.5). Not a protocol-conformance verdict. |
 | 4 | BCL and CCS timeouts each produce their error message and a safe state in SIL. | **MET** (IV) |
 | 5 | The output command reaches 0 within 10 ms, in SIL and on the logic analyzer. | SIL **MET** (IV); hardware 1 ms by software timing (OR); **logic analyzer not used** (accepted deviation) |
 | 6 | One command builds all three targets and runs the tests. | **NOT MET as written.** `scripts/run_host_checks.sh` builds and tests the host and GCC-compiles the boards; the ARMCC build is a separate Windows step. |

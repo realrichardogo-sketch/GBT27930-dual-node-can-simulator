@@ -318,8 +318,24 @@ that every original check passed. The six lean "Done when" checks stand as follo
 The project is a portfolio simulator of a core subset of GB/T 27930-2023 System A. It is not
 standard-certified and not production-ready.
 
+### Update 2026-12-22: hardware demonstration evidence
+
+The table above records the status at the November closeout. In December 2026 the same firmware was
+run again on the bench and the evidence was archived in
+[`Demo_and_Results/`](../Demo_and_Results/README.md):
+- a logic-analyzer capture of a full session: 171 frames, all acknowledged; 11 completed TP transfers
+  (BRM 1, BCP 1, BCS 9); BCL and CCS at an average period of 49.978 ms; normal termination-message
+  exchange BST → CST → BSD → CSD;
+- one reproduced FI-04 run: 1 ms software shutdown-command acceptance (limit 9 ms);
+- a host regression re-run: 29 passed, 0 failed, 1 skipped.
+
+With this evidence, checks 1 and 2 are **partial** and check 3 is **pass for the observed transfers**
+([VERIFICATION.md](VERIFICATION.md) §5). Internal END-state confirmation on both MCUs and an exhaustive
+payload check remain open. The overall status stays **CONDITIONAL PASS**.
+
 ## Recommended evidence to add
 
-No screenshots are included yet. The suggested set is listed in
+The December 2026 bench evidence (hardware setup, CAN capture, FI-04 reproduction, regression) is in
+[`Demo_and_Results/`](../Demo_and_Results/README.md). The remaining suggestions are listed in
 [assets/journey/README.md](assets/journey/README.md). Each image should be an original capture from the
 owner's bench or Windows build and should be labelled with its date and source revision.

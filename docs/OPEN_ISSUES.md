@@ -40,14 +40,14 @@ The review covered:
 | ID | Limitation |
 |---|---|
 | L1 | No Flash readback comparison; the flashed images are identified only by the owner-reported AXF hashes. |
-| L2 | No archive of the ten FI-04 trials in WSL (owner-reported; one trial inspected). |
-| L3 | No recorded hardware session ending in END on both boards (lean check 1). |
-| L4 | Incomplete hardware TP readouts, including BCS (lean check 3). |
-| L5 | No hardware identifier capture (lean check 2). |
+| L2 | No archive of the ten FI-04 trials in WSL (owner-reported; one trial inspected). *Update 2026-12-22:* one reproduced run is documented with a debugger screenshot; the ten historical trials remain unarchived. |
+| L3 | No recorded hardware session ending in END on both boards (lean check 1). *Update 2026-12-22:* the bus capture shows a full session including the normal termination-message exchange; internal END-state confirmation on both MCUs is still unrecorded. |
+| L4 | Incomplete hardware TP readouts, including BCS (lean check 3). *Update 2026-12-22:* BRM × 1, BCP × 1 and BCS × 9 transfers captured complete on the bus; debugger TP counters and BRM snapshot not recorded. |
+| L5 | No hardware identifier capture (lean check 2). *Update 2026-12-22:* identifiers and payloads captured and decoded (171 frames); exhaustive payload validation against the standard not done. |
 | L6 | No runtime stack watermark on either board. Static ARMCC-based estimates: F103 about 652 B, G474 about 800 B, of 1024 B each. The F103 firmware already paints its stack. |
 | L7 | Two-process vcan test not run on the release source. |
 | L8 | Provisional protocol parameters (`docs/design/PROVISIONAL_PARAMETERS.md`). |
-| L9 | Software-tick timing used instead of the planned logic-analyzer measurement (lean check 5). |
+| L9 | Software-tick timing used instead of the planned logic-analyzer measurement (lean check 5). The December 2026 logic-analyzer capture covers CAN traffic and message periods, not the shutdown command. |
 | L10 | No physical power-stage current measurement (no power stage). |
 | L11 | Lean check 6: the ARMCC build is a separate Windows step. |
 | L12 | Open wiring checks: F103 A passive method and back-powering; PD1050S pin 8 on both boards (`docs/hardware/HARDWARE_TOPOLOGY.md` §2). |
